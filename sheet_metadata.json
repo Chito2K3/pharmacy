@@ -1,16 +1,16 @@
 {
   "manualDateRaw": "11/29/2026",
   "manualDateFormatted": "11/29/2026",
-  "daysSinceCellDate": 0,
-  "effectiveDate": "2026-11-29T02:44:56.417638Z",
+  "daysSinceCellDate": 1,
+  "effectiveDate": "2026-11-30T03:03:49.678142Z",
   "effectiveType": "content_verified",
   "daysSinceUpdate": 0,
   "isStale": false,
   "staleThresholdDays": 3,
-  "contentFingerprint": "2765_1811696_142803996_2689603_2fb47b42",
-  "totalItems": 2765,
+  "contentFingerprint": "2764_1811691_142803996_2689603_8ea2bba8",
+  "totalItems": 2764,
   "totalReorders": 1789,
-  "totalStockQty": 1811696,
+  "totalStockQty": 1811691,
   "totalInventoryValue": 142803995.82,
   "lastItemNo": "2765",
   "lastItemCode": "DMCSP000967",
@@ -20,5 +20,5 @@
   "nearExpiryAsOfDate": "as of October 06, 2026",
   "nearExpiryFingerprint": "57_39238_222cc9b7",
   "totalNearExpiring": 57,
-  "syncTimestamp": "2026-11-29T02:44:56.417651Z"
+  "syncTimestamp": "2026-11-30T03:03:49.678154Z"
 }
