@@ -9,7 +9,7 @@
     "EXPIRING WITHIN 6 MONTHS",
     "EXPIRING WITHIN 9 MONTHS"
   ],
-  "syncedAt": "2026-12-11T11:17:23.972261Z",
+  "syncedAt": "2026-12-12T11:39:25.618371Z",
   "items": [
     {
       "id": 1,
@@ -813,8 +813,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 31.25,
-      "estimated_value_php": 7875.0
+      "unit_cost": 46.13,
+      "estimated_value_php": 11624.76
     },
     {
       "id": 36,
@@ -1112,8 +1112,8 @@
       "gl_note": "with GL",
       "followup_note": "emailed on 10.13.2026",
       "extra_note": "",
-      "unit_cost": 8.25,
-      "estimated_value_php": 10675.5
+      "unit_cost": 7.73,
+      "estimated_value_php": 10002.62
     },
     {
       "id": 49,
