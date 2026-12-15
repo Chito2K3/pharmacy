@@ -1,17 +1,17 @@
 {
-  "manualDateRaw": "12/14/2026",
-  "manualDateFormatted": "12/14/2026",
+  "manualDateRaw": "12/15/2026",
+  "manualDateFormatted": "12/15/2026",
   "daysSinceCellDate": 0,
-  "effectiveDate": "2026-12-14T09:47:17.977974Z",
+  "effectiveDate": "2026-12-15T15:53:02.935834Z",
   "effectiveType": "content_verified",
   "daysSinceUpdate": 0,
   "isStale": false,
   "staleThresholdDays": 3,
-  "contentFingerprint": "2764_1876776_162804752_2821973_5a8293a9",
+  "contentFingerprint": "2764_2118336_172826594_2821973_cb2800dc",
   "totalItems": 2764,
-  "totalReorders": 1791,
-  "totalStockQty": 1876776,
-  "totalInventoryValue": 162804752.45,
+  "totalReorders": 1788,
+  "totalStockQty": 2118336,
+  "totalInventoryValue": 172826593.85,
   "lastItemNo": "2670",
   "lastItemCode": "DMDON001123",
   "sheetUrl": "https://docs.google.com/spreadsheets/d/1zLM0_lbs73MMEMgY-QeDOadVYMek8WJXPBxZyI5mvtM/edit?gid=237243801#gid=237243801",
@@ -20,5 +20,5 @@
   "nearExpiryAsOfDate": "as of October 06, 2026",
   "nearExpiryFingerprint": "57_39238_222cc9b7",
   "totalNearExpiring": 57,
-  "syncTimestamp": "2026-12-14T09:47:17.977987Z"
+  "syncTimestamp": "2026-12-15T15:53:02.935844Z"
 }
