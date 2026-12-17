@@ -1,8 +1,8 @@
 {
   "manualDateRaw": "12/16/2026",
   "manualDateFormatted": "12/16/2026",
-  "daysSinceCellDate": 0,
-  "effectiveDate": "2026-12-16T09:40:23.951080Z",
+  "daysSinceCellDate": 1,
+  "effectiveDate": "2026-12-17T01:59:34.402030Z",
   "effectiveType": "content_verified",
   "daysSinceUpdate": 0,
   "isStale": false,
@@ -20,5 +20,5 @@
   "nearExpiryAsOfDate": "as of October 06, 2026",
   "nearExpiryFingerprint": "57_39238_222cc9b7",
   "totalNearExpiring": 57,
-  "syncTimestamp": "2026-12-16T09:40:23.951093Z"
+  "syncTimestamp": "2026-12-17T01:59:34.402044Z"
 }
