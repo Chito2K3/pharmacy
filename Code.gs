@@ -47,6 +47,7 @@ function doGet(e) {
       case 'getItems':        return respond(getItems());
       case 'getReorders':     return respond(getReorders());
       case 'getNearExpiring': return respond(getNearExpiring());
+      case 'getNearExpiryNotifications': return respond(getNearExpiryNotifications());
       case 'getLocator':      return respond(getLocatorData());
       case 'getUser':      return respond(getUser(email));
       case 'getStats':     return respond(getStats());
@@ -520,19 +521,31 @@ function getItems() {
   // ---- AUTO-DETECT location columns from sheet headers ----
   const lc = detectInventoryColumns(sheet);
 
-  // Group all consumption columns dynamically by year
+  // Group all consumption columns dynamically by year AND capture ordered month/year list
   const hRow4 = sheet.getRange(4, 1, 1, lastCol).getValues()[0];
   const hRow5 = sheet.getRange(5, 1, 1, lastCol).getValues()[0];
   const colsByYear = {};
-  
-  for (let c = 10; c < lc.overall_start; c++) {
+  const monthCols = [];
+  const SHORT_M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const FULL_M  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthScanEnd = lc.overall_start !== -1 ? lc.overall_start : lastCol;
+
+  for (let c = 10; c < monthScanEnd; c++) {
     const val4 = hRow4[c];
     const val5 = hRow5[c];
     const date = parseHeaderDate(val4) || parseHeaderDate(val5);
     if (date) {
       const yr = date.getFullYear();
+      const mo = date.getMonth();
       if (!colsByYear[yr]) colsByYear[yr] = [];
       colsByYear[yr].push(c);
+      monthCols.push({
+        col: c,
+        year: yr,
+        month: mo,
+        label: SHORT_M[mo] + '-' + String(yr).slice(-2),
+        fullLabel: FULL_M[mo] + ' ' + yr
+      });
     }
   }
 
@@ -563,6 +576,15 @@ function getItems() {
       annualMetrics['annual_qty_' + yr] = annualQty;
       annualMetrics['annual_val_' + yr] = annualVal;
     }
+
+    // Build dynamic monthly consumption series across ALL present month/year columns
+    const monthlyAll = monthCols.map(mc => ({
+      label: mc.label,
+      fullLabel: mc.fullLabel,
+      year: mc.year,
+      qty: safeNum(row[mc.col])
+    }));
+    const recent12Slice = monthlyAll.slice(-12);
 
     // Location inventory
     const dispensingStock  = lc.dispensing_qty  >= 0 ? safeNum(row[lc.dispensing_qty])  : 0;
@@ -612,6 +634,10 @@ function getItems() {
       storage_inventory_qty        : storageStock,
       warehouse_inventory_qty      : warehouseStock,
       consignment_inventory_qty    : consignmentStock,
+      monthly_consumption          : recent12Slice.map(m => m.qty),
+      monthly_consumption_labels   : recent12Slice.map(m => m.label),
+      monthly_consumption_full_labels: recent12Slice.map(m => m.fullLabel),
+      monthly_consumption_all      : monthlyAll,
       rank                         : String(row[0] || '')
     };
   }).filter(item =>
@@ -1133,4 +1159,235 @@ function recalculateReorders() {
 
   importSheet(SHEET_REORDERS, reorders);
   Logger.log(`✅ Recalculated reorders: ${reorders.length} items need replenishment.`);
+}
+
+// =============================================================
+//  NEAR EXPIRY NOTIFICATIONS (4 Room Sheets + Main Sheet Stocks)
+// =============================================================
+const NEAR_EXPIRY_SOURCES = [
+  { key: 'warehouse',   label: 'Warehouse',   id: '1Cu3Z8zaCoSjR9E4KlgjaiaFPtDSFHCZmvouSP2jbYPw', tab: 'Sheet1' },
+  { key: 'storage',     label: 'Storage',     id: '1PJSlKBUd_iarps6IHYvNt1SpWXmvjIlV2OZ929kxbyM', tab: 'Sheet1' },
+  { key: 'consignment', label: 'Consignment', id: '1mfhx0nxl7qQXvsuXm6KbOwaSd1Wj8r-Wwvnz9p5ngTs', tab: 'Sheet1' },
+  { key: 'dispensing',  label: 'Dispensing',  id: '1bQinxgcsf6CE0liAXf2U08ZPE38vMXL-CmLdLhmn4G8', tab: 'Sheet1' }
+];
+
+function parseExpiryDateSafe(val) {
+  if (!val) return null;
+  if (val instanceof Date && !isNaN(val.getTime())) return val;
+  const s = String(val).trim();
+  if (!s || s === '-' || s === '—') return null;
+  // Handle DD/MM/YYYY (e.g. 31/10/2028)
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (dmy) {
+    let d = parseInt(dmy[1], 10);
+    let m = parseInt(dmy[2], 10);
+    let y = parseInt(dmy[3], 10);
+    if (y < 100) y += 2000;
+    if (m > 12 && d <= 12) { const tmp = d; d = m; m = tmp; }
+    const dt = new Date(y, m - 1, d);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  const dt = new Date(s);
+  return isNaN(dt.getTime()) ? null : dt;
+}
+
+/**
+ * Pulls ONLY Expiry Date & Batch metadata from the 4 room sheets,
+ * and joins authoritative Stock Quantity & Impact metrics from the Main Sheet (Col AM).
+ */
+function getNearExpiryNotifications() {
+  const mainItems = getItems();
+  const mainMap = {};
+  mainItems.forEach(it => {
+    const ic = String(it.item_code || '').trim().toUpperCase();
+    const dc = String(it.dci_code || '').trim().toUpperCase();
+    if (ic) mainMap[ic] = it;
+    if (dc && !mainMap[dc]) mainMap[dc] = it;
+  });
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const MS_DAY = 1000 * 60 * 60 * 24;
+
+  const items = [];
+  const allBatches = [];
+  const allBatchMap = {};
+  const countsBySource = { warehouse: 0, storage: 0, consignment: 0, dispensing: 0 };
+  const countsByTier = { expired: 0, critical_3m: 0, warning_6m: 0, watch_9m: 0 };
+  const sourceErrors = {};
+
+  NEAR_EXPIRY_SOURCES.forEach(src => {
+    try {
+      const ss = SpreadsheetApp.openById(src.id);
+      const sheet = ss.getSheetByName(src.tab) || ss.getSheets()[0];
+      if (!sheet) throw new Error('Tab not found: ' + src.tab);
+      const lastRow = sheet.getLastRow();
+      if (lastRow < 2) return;
+      const lastCol = Math.min(10, sheet.getLastColumn());
+      const rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+
+      rows.forEach(row => {
+        const itemCode = String(row[0] || '').trim();
+        const desc     = String(row[1] || '').trim();
+        const brand    = String(row[2] || '').trim();
+        const uom      = String(row[3] || '').trim();
+        const sheetQty = safeNum(row[4]);
+        const expRaw   = row[5];
+        const dateOut  = String(row[7] || '').trim();
+        const batchId  = String(row[8] || '').trim();
+        const remarks  = lastCol >= 10 ? String(row[9] || '').trim() : '';
+
+        if (!itemCode && !desc) return;
+        if (dateOut) return; // Skip already stocked-out rows
+
+        const expDate = parseExpiryDateSafe(expRaw);
+        if (!expDate) return;
+
+        const daysLeft = Math.round((expDate.getTime() - today.getTime()) / MS_DAY);
+        const expFormatted = Utilities.formatDate(expDate, Session.getScriptTimeZone() || 'Asia/Manila', 'MMM dd, yyyy');
+
+        // Always record into allBatches (NO 9-month cutoff) for the Item Detail Modal card
+        const mainItemAll = mainMap[itemCode.toUpperCase()] || null;
+        if (sheetQty > 0 || (mainItemAll && safeNum(mainItemAll.total_inventory_qty) > 0)) {
+          const allKey = [
+            src.key,
+            itemCode.toUpperCase(),
+            brand.trim().toLowerCase(),
+            expFormatted.toUpperCase()
+          ].join('|');
+          const exAll = allBatchMap[allKey];
+          if (exAll) {
+            exAll.sheet_qty += sheetQty;
+            exAll.area_qty = exAll.sheet_qty;
+            exAll.total_qty = exAll.sheet_qty;
+            exAll.batch_count = (exAll.batch_count || 1) + 1;
+            if (batchId && exAll.batch_ids.indexOf(batchId) === -1) exAll.batch_ids.push(batchId);
+            exAll.batch_id = exAll.batch_ids.join(', ');
+          } else {
+            const bEntry = {
+              source: src.key,
+              source_label: src.label,
+              item_code: itemCode,
+              dci_code: mainItemAll ? (mainItemAll.dci_code || itemCode) : itemCode,
+              brand_name: brand,
+              expiration_date: expFormatted,
+              expiry_date: expFormatted,
+              days_left: daysLeft,
+              sheet_qty: sheetQty,
+              area_qty: sheetQty,
+              total_qty: sheetQty,
+              batch_count: 1,
+              batch_id: batchId,
+              batch_ids: batchId ? [batchId] : [],
+              remarks: remarks
+            };
+            allBatchMap[allKey] = bEntry;
+            allBatches.push(bEntry);
+          }
+        }
+
+        let tier = '';
+        let tierLabel = '';
+        if (daysLeft < 0) {
+          tier = 'expired';
+          tierLabel = 'Expired';
+        } else if (daysLeft <= 90) {
+          tier = 'critical_3m';
+          tierLabel = 'Within 3 Months';
+        } else if (daysLeft <= 180) {
+          tier = 'warning_6m';
+          tierLabel = 'Within 6 Months';
+        } else if (daysLeft <= 270) {
+          tier = 'watch_9m';
+          tierLabel = 'Within 9 Months';
+        } else {
+          return; // Beyond 9-month notification horizon (still included in allBatches!)
+        }
+
+        // Join authoritative stock quantity & impact metrics from Main Sheet (Col AM)
+        const mainItem = mainMap[itemCode.toUpperCase()] || null;
+        const mainStock = mainItem ? safeNum(mainItem.total_inventory_qty) : 0;
+        if (mainStock <= 0) return; // Skip items with 0/negative stock in Main Sheet
+
+        const groupKey = [
+          src.key,
+          itemCode.toUpperCase(),
+          brand.trim().toLowerCase(),
+          expFormatted.toUpperCase()
+        ].join('|');
+
+        if (!items._groupMap) items._groupMap = {};
+        const existing = items._groupMap[groupKey];
+        if (existing) {
+          existing.sheet_qty += sheetQty;
+          existing.area_qty = existing.sheet_qty;
+          const mergedTotal = existing.sheet_qty > 0 ? existing.sheet_qty : existing.main_sheet_qty;
+          existing.total_qty = mergedTotal;
+          existing.total_stocks = mergedTotal;
+          existing.total_stocks_on_hand = mergedTotal;
+          existing.batch_count = (existing.batch_count || 1) + 1;
+          if (batchId && existing.batch_ids.indexOf(batchId) === -1) existing.batch_ids.push(batchId);
+          existing.batch_id = existing.batch_ids.join(', ');
+          if (remarks && existing.remarks.indexOf(remarks) === -1) {
+            existing.remarks = existing.remarks ? (existing.remarks + ' | ' + remarks) : remarks;
+          }
+          return;
+        }
+
+        const entry = {
+          no: items.length + 1,
+          source: src.key,
+          source_label: src.label,
+          item_code: itemCode,
+          dci_code: mainItem ? (mainItem.dci_code || itemCode) : itemCode,
+          item_description: desc || (mainItem ? mainItem.description : ''),
+          description: desc || (mainItem ? mainItem.description : ''),
+          brand_name: brand,
+          uom: uom || (mainItem ? mainItem.unit_of_measure : ''),
+          batch_id: batchId,
+          batch_ids: batchId ? [batchId] : [],
+          batch_count: 1,
+          expiry_date: expFormatted,
+          expiration_date: expFormatted,
+          days_left: daysLeft,
+          tier: tier,
+          horizon_tier: tier,
+          tier_label: tierLabel,
+          total_qty: sheetQty > 0 ? sheetQty : mainStock,
+          total_stocks: sheetQty > 0 ? sheetQty : mainStock,
+          total_stocks_on_hand: sheetQty > 0 ? sheetQty : mainStock,
+          sheet_qty: sheetQty,
+          area_qty: sheetQty,
+          main_sheet_qty: mainStock,
+          inventory_value_php: mainItem ? safeNum(mainItem.inventory_value_php) : 0,
+          estimated_value_php: mainItem ? safeNum(mainItem.inventory_value_php) : 0,
+          inventory_level_days: mainItem ? safeNum(mainItem.inventory_level_days) : 0,
+          impact_date: mainItem ? (mainItem.date_of_impact || '') : '',
+          status: remarks || tierLabel,
+          remarks: remarks,
+          requesting_end_users: src.label
+        };
+        items._groupMap[groupKey] = entry;
+        items.push(entry);
+        countsBySource[src.key] = (countsBySource[src.key] || 0) + 1;
+        countsByTier[tier] = (countsByTier[tier] || 0) + 1;
+      });
+    } catch (err) {
+      sourceErrors[src.key] = err.message;
+    }
+  });
+
+  delete items._groupMap;
+  items.sort((a, b) => a.days_left - b.days_left);
+  items.forEach((it, idx) => { it.no = idx + 1; });
+
+  return {
+    asOfDate: 'Live 4-Sheet Sync (' + Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Manila', 'MMM dd, yyyy') + ')',
+    items: items,
+    allBatches: allBatches,
+    countsBySource: countsBySource,
+    countsByTier: countsByTier,
+    tiers: countsByTier,
+    sourceErrors: sourceErrors
+  };
 }

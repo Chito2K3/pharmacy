@@ -3792,6 +3792,16 @@
       color: #334155;
       font-weight: 700;
     }
+  
+    /* Hide LOC (3), IMPACT DATE (7), REQUESTING END-USERS (8) in Near Expiry Notifications table */
+    table:has(#ne-tbody) thead tr th:nth-child(3),
+    table:has(#ne-tbody) tbody tr td:nth-child(3),
+    table:has(#ne-tbody) thead tr th:nth-child(7),
+    table:has(#ne-tbody) tbody tr td:nth-child(7),
+    table:has(#ne-tbody) thead tr th:nth-child(8),
+    table:has(#ne-tbody) tbody tr td:nth-child(8) {
+      display: none !important;
+    }
   </style>
 </head>
 
@@ -4012,10 +4022,10 @@
                 </div>
                 <div class="kpi-card" data-kpi="nearexpiry" style="--kpi-color:#ec4899"
                   onclick="filterDashboardTable('nearexpiry', this)"
-                  title="Click to preview Near Expiring Drugs (3–9 months) or open the Near Expiry module">
+                  title="Click to preview Near Expiry Notifications (3–9 months) or open the Near Expiry module">
                   <div class="kpi-icon">⏳</div>
                   <div class="kpi-value" id="kpi-nearexpiry">—</div>
-                  <div class="kpi-label">Near Expiring Drugs</div>
+                  <div class="kpi-label">Near Expiry Notifications</div>
                 </div>
               </div>
 
@@ -4205,7 +4215,7 @@
                 <div class="section-header flex items-center justify-between" style="flex-wrap:wrap; gap:12px;">
                   <div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                      <h2 style="margin:0;">Near Expiring Drugs</h2>
+                      <h2 style="margin:0;">Near Expiry Notifications</h2>
                       <span class="badge badge-warning" id="ne-as-of-badge"
                         style="font-size:11.5px; padding:4px 10px;">as of October 06, 2026</span>
                       <span class="badge badge-success" id="ne-sync-status-badge"
@@ -5196,7 +5206,7 @@
                       style="background:var(--bg-card2); border:1px solid var(--border); border-radius:10px; padding:14px;">
                       <div
                         style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--text-muted); margin-bottom:6px;">
-                        Near Expiring Drugs Tab</div>
+                        Near Expiry Notifications Tab</div>
                       <div style="font-size:12px; color:var(--warning); font-weight:600;" id="setup-ne-gid-label">
                         Tab GID: 2052140349 (NEAR EXPIRING DRUGS)
                       </div>
@@ -5508,7 +5518,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
       <div id="item-detail-modal" class="sidebar-backdrop" onclick="if(event.target===this)closeItemModal()"
         style="align-items:center; justify-content:center; padding:20px; z-index:999; backdrop-filter:blur(8px); transition:opacity 0.25s ease; display:none;">
         <div class="table-card"
-          style="width: 880px; max-width: 95vw; max-height: 90vh; display:flex; flex-direction:column; background:var(--bg-card); border:1px solid var(--border-lit); border-radius:20px; box-shadow:0 25px 60px -10px rgba(0, 0, 0, 0.6); overflow:hidden;">
+          style="width: 1420px; max-width: 97vw; max-height: 92vh; display:flex; flex-direction:column; background:var(--bg-card); border:1px solid var(--border-lit); border-radius:20px; box-shadow:0 25px 60px -10px rgba(0, 0, 0, 0.6); overflow:hidden;">
 
           <!-- Header Bar -->
           <div class="table-toolbar"
@@ -5643,10 +5653,16 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span
                       style="font-size:11px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:5px;">
-                      <span>📈</span> 12-Mo Consumption Trend
+                      <span>📈</span> <span id="item-modal-sparkline-title">Consumption Trend</span>
                     </span>
-                    <span id="item-modal-sparkline-peak"
-                      style="font-size:10px; font-weight:600; color:var(--text-muted);">Peak: —</span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                      <div id="item-modal-sparkline-toggle" style="display:inline-flex; border:1px solid var(--border-lit); border-radius:6px; overflow:hidden; font-size:9px; font-weight:700;">
+                        <button type="button" id="spark-mode-12m" onclick="setSparklineMode('12m')" style="padding:2px 6px; border:none; cursor:pointer; background:var(--accent); color:#fff;">12-Mo</button>
+                        <button type="button" id="spark-mode-all" onclick="setSparklineMode('all')" style="padding:2px 6px; border:none; cursor:pointer; background:transparent; color:var(--text-muted);">All</button>
+                      </div>
+                      <span id="item-modal-sparkline-peak"
+                        style="font-size:10px; font-weight:600; color:var(--text-muted);">Peak: —</span>
+                    </div>
                   </div>
 
                   <!-- SVG Sparkline & Floating Tooltip -->
@@ -5658,10 +5674,10 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
                     </div>
                   </div>
 
-                  <!-- 12 Months Labels (Live Window: Oct 2025 to Sep 2026) -->
+                  <!-- Dynamic Month/Year Labels (populated from Google Sheet headers) -->
                   <div id="item-modal-sparkline-months"
-                    style="display:flex; justify-content:space-between; font-size:9px; font-weight:600; color:var(--text-faint); padding:0 1px; user-select:none;">
-                    <span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span>
+                    style="display:flex; justify-content:space-between; font-size:8.5px; font-weight:600; color:var(--text-faint); padding:0 1px; user-select:none; gap:2px; overflow:hidden;">
+                    <span>—</span>
                   </div>
 
                   <!-- Quick Stats Bar -->
@@ -5696,6 +5712,15 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
                     Valuation (₱)</span><strong id="item-modal-total-val" class="text-success">—</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span class="text-xs text-muted">Unit of
                     Measure (UOM)</span><span id="item-modal-uom" style="font-weight:600;">—</span></div>
+              </div>
+
+              <!-- Expiry & Batch Stocks by Area (4 Google Sheets — merged) -->
+              <div id="item-modal-expiry-card" style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span style="font-size:11px; font-weight:800; color:var(--text-main); letter-spacing:0.3px;">⏳ EXPIRY &amp; BATCH STOCKS (4 SHEETS)</span>
+                  <span id="item-modal-expiry-count" class="badge text-xs" style="background:var(--bg-card2); border:1px solid var(--border-lit); color:var(--text-muted); font-weight:700;">0 batches</span>
+                </div>
+                <div id="item-modal-expiry-body" style="max-height:175px; overflow-y:auto; font-size:11.5px;"></div>
               </div>
 
             </div>
@@ -6557,10 +6582,13 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           // Dynamically detect column mapping from header rows
           const cols = detectCSVColumns(rows);
 
-          // Group consumption columns dynamically by year
+          // Group consumption columns dynamically by year AND capture ordered month/year list
           const row4 = rows[3] || [];
           const row5 = rows[4] || [];
           const colsByYear = {};
+          const monthCols = [];
+          const SHORT_M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          const FULL_M  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
           const scanYearLimit = cols.overall_start !== -1 ? cols.overall_start : 36;
           for (let c = 10; c < scanYearLimit; c++) {
             const val4 = row4[c] || '';
@@ -6568,8 +6596,16 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             const date = parseHeaderDate(val4) || parseHeaderDate(val5);
             if (date) {
               const yr = date.getFullYear();
+              const mo = date.getMonth();
               if (!colsByYear[yr]) colsByYear[yr] = [];
               colsByYear[yr].push(c);
+              monthCols.push({
+                col: c,
+                year: yr,
+                month: mo,
+                label: SHORT_M[mo] + '-' + String(yr).slice(-2),
+                fullLabel: FULL_M[mo] + ' ' + yr
+              });
             }
           }
 
@@ -6610,12 +6646,17 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               annualMetrics['annual_val_' + yr] = (annualQty * acqCost).toFixed(2);
             }
 
-            // Recent 12-month series
-            const recent12 = [];
-            for (let c = 23; c <= 34; c++) recent12.push(c < row.length ? parseNum(row[c]) : 0);
-            const cal2025 = [];
-            for (let c = 14; c <= 25; c++) cal2025.push(c < row.length ? parseNum(row[c]) : 0);
-            const monthlySeries = recent12.some(v => v > 0) ? recent12 : cal2025;
+            // Dynamic monthly consumption across ALL present month/year columns
+            const monthlyAll = monthCols.map(mc => ({
+              label: mc.label,
+              fullLabel: mc.fullLabel,
+              year: mc.year,
+              qty: mc.col < row.length ? parseNum(row[mc.col]) : 0
+            }));
+            const recent12Slice = monthlyAll.slice(-12);
+            const monthlySeries = recent12Slice.map(m => m.qty);
+            const monthlyLabels = recent12Slice.map(m => m.label);
+            const monthlyFullLabels = recent12Slice.map(m => m.fullLabel);
 
             // Overall Metrics from dynamic columns
             const avgMonthly = getNum(row, cols.overall_avg_monthly);
@@ -6713,7 +6754,10 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               consignment_avg_monthly: String(consAvgM),
               consignment_avg_daily: String(consAvgD),
               consignment_level_days: String(consDays),
-              monthly_consumption: monthlySeries
+              monthly_consumption: monthlySeries,
+              monthly_consumption_labels: monthlyLabels,
+              monthly_consumption_full_labels: monthlyFullLabels,
+              monthly_consumption_all: monthlyAll
             });
           }
 
@@ -7291,7 +7335,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
                 }
               }
             }
-            // Also silently check Near Expiring Drugs tab for any real-time modifications
+            // Also silently check Near Expiry Notifications tab for any real-time modifications
             await loadNearExpiringData(true, false);
           } catch (e) {
             // silent catch in background
@@ -7901,7 +7945,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               const neList = Array.isArray(allNearExpiring) ? allNearExpiring : [];
               const titleEl = document.getElementById('urgent-table-title');
               if (titleEl) {
-                titleEl.innerHTML = '⏳ Near Expiring Drugs (' + (nearExpiryAsOfDate || 'Live Sheet') + ') — ' + neList.length + ' Batches ' +
+                titleEl.innerHTML = '⏳ Near Expiry Notifications (' + (nearExpiryAsOfDate || 'Live Sheet') + ') — ' + neList.length + ' Batches ' +
                   '<button class="btn btn-secondary btn-sm" style="margin-left:10px; padding:3px 10px; font-size:11px;" onclick="showSection(\'near-expiry\', document.getElementById(\'nav-near-expiry\'))">Open Full Near Expiry View →</button>';
               }
               const tbody = document.getElementById('urgent-tbody');
@@ -8657,27 +8701,50 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           let loadedAsOf = '';
           let loadedTiers = {};
           let sourceType = '';
+          window.nearExpirySourceCounts = null;
+          window.nearExpirySourceErrors = null;
+          const isGasRuntime = (typeof google !== 'undefined' && google.script && google.script.run);
 
-          // 1. Live Google Sheet CSV Fetch (gid=2052140349 or configured GID)
+          // 0. Live 4-Sheet Near Expiry Notifications (Expiry from 4 room sheets, Stock from Main Sheet Col AM)
           try {
-            const neCtrl = new AbortController();
-            const neTimer = setTimeout(() => neCtrl.abort(), 6000);
-            const res = await fetch(getNearExpiryCsvUrl(), { signal: neCtrl.signal, cache: 'no-store' });
-            clearTimeout(neTimer);
-            if (res.ok) {
-              const csvText = await res.text();
-              if (csvText && !csvText.trim().startsWith('<!DOCTYPE') && !csvText.trim().startsWith('<html')) {
-                const parsed = parseNearExpiringFromCSV(csvText);
-                if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
-                  loadedItems = parsed.items;
-                  loadedAsOf = parsed.asOfDate;
-                  loadedTiers = parsed.tiers || {};
-                  sourceType = 'live_csv';
-                }
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+              const notifData = await gscriptCall('getNearExpiryNotifications');
+              if (notifData && Array.isArray(notifData.items) && notifData.items.length > 0) {
+                loadedItems = notifData.items;
+                loadedAsOf = notifData.asOfDate || '';
+                loadedTiers = notifData.countsByTier || notifData.tiers || {};
+                window.allExpiryBatches = Array.isArray(notifData.allBatches) && notifData.allBatches.length > 0 ? notifData.allBatches : notifData.items;
+                window.nearExpirySourceCounts = notifData.countsBySource || null;
+                window.nearExpirySourceErrors = notifData.sourceErrors || null;
+                sourceType = 'four_sheet_notifications';
               }
             }
-          } catch (e) {
-            console.warn('Live Near Expiry CSV fetch fallback:', e);
+          } catch (eNotif) {
+            console.warn('getNearExpiryNotifications fallback:', eNotif);
+          }
+
+          // 1. Fallback: Live Google Sheet CSV Fetch (only outside Apps Script — never mix old Oct 06 tab with 4-sheet mode)
+          if (!isGasRuntime && loadedItems.length === 0) {
+            try {
+              const neCtrl = new AbortController();
+              const neTimer = setTimeout(() => neCtrl.abort(), 6000);
+              const res = await fetch(getNearExpiryCsvUrl(), { signal: neCtrl.signal, cache: 'no-store' });
+              clearTimeout(neTimer);
+              if (res.ok) {
+                const csvText = await res.text();
+                if (csvText && !csvText.trim().startsWith('<!DOCTYPE') && !csvText.trim().startsWith('<html')) {
+                  const parsed = parseNearExpiringFromCSV(csvText);
+                  if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+                    loadedItems = parsed.items;
+                    loadedAsOf = parsed.asOfDate;
+                    loadedTiers = parsed.tiers || {};
+                    sourceType = 'live_csv';
+                  }
+                }
+              }
+            } catch (e) {
+              console.warn('Live Near Expiry CSV fetch fallback:', e);
+            }
           }
 
           // 2. Fallback to Apps Script (if live CSV blocked or tab GID rotated)
@@ -8766,12 +8833,12 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             setTxt('kpi-nearexpiry-sub', ne3mCount > 0 ? (ne3mCount + ' Within 3 Mos • ' + allNearExpiring.length + ' Total') : 'Expiring Within 3–9 Mos');
 
             if (userClicked) {
-              showToast('Near Expiring Drugs synced (' + allNearExpiring.length + ' batches ' + nearExpiryAsOfDate + ') ✓', 'success');
+              showToast('Near Expiry Notifications synced (' + allNearExpiring.length + ' batches ' + nearExpiryAsOfDate + ') ✓', 'success');
             } else if (silent && changeInfo.isChanged) {
               showToast('⏳ Near Expiring Sheet Updated: ' + changeInfo.summary, 'info');
             }
           } else if (userClicked) {
-            showToast('Could not load Near Expiring Drugs data.', 'error');
+            showToast('Could not load Near Expiry Notifications data.', 'error');
           }
 
           if (userClicked && syncBtn) {
@@ -8839,9 +8906,63 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           return raw;
         }
 
+        let neActiveSource = 'all';
+        function setNeSourceFilter(src) {
+          neActiveSource = src || 'all';
+          buildNearExpiring();
+        }
+
         function buildNearExpiring() {
-          const items = enrichNearExpiringWithMasterlist(Array.isArray(allNearExpiring) ? allNearExpiring : []);
+          const rawItems = Array.isArray(allNearExpiring) ? allNearExpiring : [];
+          // Normalize field names from getNearExpiryNotifications() so UI renders every column properly
+          const normalized = rawItems.map((it, idx) => ({
+            ...it,
+            no: it.no || (idx + 1),
+            description: it.description || it.item_description || it.generic_name || '—',
+            item_description: it.item_description || it.description || '—',
+            total_qty: (it.sheet_qty !== undefined && it.sheet_qty > 0 ? it.sheet_qty : (it.area_qty !== undefined && it.area_qty > 0 ? it.area_qty : (it.total_qty !== undefined && it.total_qty > 0 ? it.total_qty : (it.total_stocks_on_hand !== undefined ? it.total_stocks_on_hand : (it.total_stocks !== undefined ? it.total_stocks : (it.qty || 0)))))),
+            total_stocks_on_hand: (it.sheet_qty !== undefined && it.sheet_qty > 0 ? it.sheet_qty : (it.area_qty !== undefined && it.area_qty > 0 ? it.area_qty : (it.total_stocks_on_hand !== undefined ? it.total_stocks_on_hand : (it.total_stocks !== undefined ? it.total_stocks : (it.qty || 0))))),
+            total_stocks: (it.sheet_qty !== undefined && it.sheet_qty > 0 ? it.sheet_qty : (it.area_qty !== undefined && it.area_qty > 0 ? it.area_qty : (it.total_stocks !== undefined ? it.total_stocks : (it.total_stocks_on_hand !== undefined ? it.total_stocks_on_hand : (it.qty || 0))))),
+            expiration_date: it.expiration_date || it.expiry_date || '—',
+            expiry_date: it.expiry_date || it.expiration_date || '—',
+            horizon_tier: it.horizon_tier || it.tier || '3m',
+            requesting_end_users: it.requesting_end_users || it.source_label || ''
+          }));
+          const items = enrichNearExpiringWithMasterlist(normalized);
           allNearExpiring = items;
+
+          // Inject / update 4-Area Filter Pills bar right above the Near Expiry table
+          const tableCard = document.getElementById('ne-tbody') && document.getElementById('ne-tbody').closest('.table-card');
+          if (tableCard) {
+            let areaBar = document.getElementById('ne-area-filter-bar');
+            if (!areaBar) {
+              areaBar = document.createElement('div');
+              areaBar.id = 'ne-area-filter-bar';
+              areaBar.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px; border-bottom:1px solid var(--border); align-items:center;';
+              tableCard.insertBefore(areaBar, tableCard.firstChild);
+            }
+            const srcCounts = {
+              warehouse: items.filter(x => x.source === 'warehouse').length,
+              storage: items.filter(x => x.source === 'storage').length,
+              consignment: items.filter(x => x.source === 'consignment').length,
+              dispensing: items.filter(x => x.source === 'dispensing').length
+            };
+            const pills = [
+              { k: 'all', label: 'All Areas', count: items.length },
+              { k: 'warehouse', label: '🏭 Warehouse', count: srcCounts.warehouse || 0 },
+              { k: 'storage', label: '🏥 Storage', count: srcCounts.storage || 0 },
+              { k: 'consignment', label: '🤝 Consignment', count: srcCounts.consignment || 0 },
+              { k: 'dispensing', label: '🩺 Dispensing', count: srcCounts.dispensing || 0 }
+            ];
+            areaBar.innerHTML = '<span style="font-size:11px; font-weight:700; color:var(--text-muted); margin-right:4px;">AREA:</span>' +
+              pills.map(p => {
+                const active = neActiveSource === p.k;
+                return '<button type="button" onclick="setNeSourceFilter(\'' + p.k + '\')" ' +
+                  'style="padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid ' + (active ? 'var(--accent)' : 'var(--border-lit)') + '; ' +
+                  'background:' + (active ? 'var(--accent)' : 'var(--bg-card2)') + '; color:' + (active ? '#fff' : 'var(--text-main)') + ';">' +
+                  p.label + ' <span style="opacity:0.85; font-weight:800;">(' + p.count + ')</span></button>';
+              }).join('');
+          }
 
           const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
@@ -9074,6 +9195,23 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           const tbody = document.getElementById('ne-tbody');
           const pageInfo = document.getElementById('ne-page-info');
           if (!tbody) return;
+          // Update Stock column header dynamically based on selected area pill
+          const neTable = tbody.closest('table');
+          if (neTable) {
+            const stockTh = neTable.querySelector('thead tr th:nth-child(5)');
+            if (stockTh) {
+              const headerLabels = {
+                warehouse: 'WAREHOUSE STOCK',
+                storage: 'STORAGE STOCK',
+                consignment: 'CONSIGNMENT STOCK',
+                dispensing: 'DISPENSING STOCK'
+              };
+              stockTh.textContent = headerLabels[neActiveSource] || 'STOCK ON HAND';
+            }
+          }
+          if (typeof neActiveSource !== 'undefined' && neActiveSource !== 'all' && Array.isArray(neFiltered)) {
+            neFiltered = neFiltered.filter(x => x.source === neActiveSource);
+          }
 
           if (!neFiltered || neFiltered.length === 0) {
             tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">⏳</div><p>No near-expiring drug batches match your current filters.</p></div></td></tr>';
@@ -9147,6 +9285,12 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             if (disp > 0) locParts.push('<span class="ne-loc-mini" title="Dispensing Area"><span class="loc-lbl">Disp:</span><span class="loc-val" style="color:#06b6d4;">' + fmt(disp) + '</span></span>');
             if (stor > 0) locParts.push('<span class="ne-loc-mini" title="Pharmacy Storage"><span class="loc-lbl">Stor:</span><span class="loc-val" style="color:#10b981;">' + fmt(stor) + '</span></span>');
             if (whse > 0) locParts.push('<span class="ne-loc-mini" title="Warehouse"><span class="loc-lbl">Whse:</span><span class="loc-val" style="color:#f59e0b;">' + fmt(whse) + '</span></span>');
+            if (it.batch_count && it.batch_count > 1) {
+              locParts.push('<span class="ne-loc-mini" style="border-color:rgba(14,165,233,0.45); color:#0284c7;" title="Merged batches: ' + String(it.batch_id || '').replace(/"/g, '&quot;') + '">📦 ' + it.batch_count + ' batches merged</span>');
+            }
+            if (it.brand_name) {
+              locParts.push('<span class="ne-loc-mini" title="Brand Name">' + it.brand_name + '</span>');
+            }
             if (it.audit_note) {
               locParts.push('<span class="ne-loc-mini" style="border-color:rgba(245,158,11,0.35); color:var(--warning);" title="Audit Note">📝 ' + it.audit_note + '</span>');
             }
@@ -9227,7 +9371,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
         function exportNearExpiryCSV() {
           const list = (neFiltered && neFiltered.length > 0) ? neFiltered : (allNearExpiring || []);
           if (list.length === 0) {
-            showToast('No Near Expiring Drugs records to export.', 'error');
+            showToast('No Near Expiry Notifications records to export.', 'error');
             return;
           }
           const headers = [
@@ -10065,7 +10209,27 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           // Calculate totals from overall data
           const totalStock = allItems.reduce((s, it) => s + (parseFloat(it.total_inventory_qty) || 0), 0);
           const totalValue = allItems.reduce((s, it) => s + (parseFloat(it.inventory_value_php) || 0), 0);
-          const avgMonthly = allItems.reduce((s, it) => s + (parseFloat(it.avg_monthly_consumption) || 0), 0);
+          // Detect extreme consumption outliers (e.g. sheet typos like 64M in 1 month)
+          const rawAvgMonthly = allItems.reduce((s, it) => s + (parseFloat(it.avg_monthly_consumption) || 0), 0);
+          const demandOutliers = [];
+          const cleanAvgMonthly = allItems.reduce((s, it) => {
+            const am = parseFloat(it.avg_monthly_consumption) || 0;
+            const normD = parseFloat(it.avg_monthly_normalized_demand) || 0;
+            const isOutlier = (am > 1000000) && (normD <= 0 || am > normD * 100);
+            if (isOutlier) {
+              demandOutliers.push({ code: it.item_code || it.dci_code || '', desc: it.description || '', am, normD });
+              return s + (normD > 0 ? normD : 0);
+            }
+            return s + am;
+          }, 0);
+          const avgMonthly = window.analyticsShowRawDemand ? rawAvgMonthly : cleanAvgMonthly;
+          const outlierNoteHtml = demandOutliers.length > 0
+            ? '<div style="margin-top:4px; font-size:10px; font-weight:600; color:#b45309; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); border-radius:4px; padding:2px 6px; display:inline-block; cursor:pointer;" ' +
+              'onclick="window.analyticsShowRawDemand = !window.analyticsShowRawDemand; buildAnalytics();" ' +
+              'title="Detected sheet outlier(s): ' + demandOutliers.map(o => o.code + ' (' + Math.round(o.am).toLocaleString() + '/mo)').join(', ') + '. Click to toggle Raw vs Clean total.">' +
+              '⚠️ ' + demandOutliers.length + ' outlier ' + (window.analyticsShowRawDemand ? 'included (Raw)' : 'normalized') + ' • Toggle</div>'
+            : '';
+
           const endingStock = allItems.reduce((s, it) => s + (parseFloat(it.ending_inventory_qty) || 0), 0);
           const endingEpa = allItems.reduce((s, it) => s + getItemEndingEpa(it), 0);
           const pendingItems = allItems.filter(it => parseFloat(it.pending_po_co_qty || 0) > 0).length;
@@ -10087,6 +10251,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               '<div class="kpi-icon">📊</div>' +
               '<div class="kpi-value">' + Math.round(avgMonthly).toLocaleString() + '</div>' +
               '<div class="kpi-label">Avg Monthly Demand (Units)</div>' +
+              outlierNoteHtml +
               '</div>' +
               '<div class="kpi-card" style="--kpi-color:var(--warning)">' +
               '<div class="kpi-icon">📋</div>' +
@@ -11737,7 +11902,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           }
         }
 
-        function generateSparklineSVG(series, trendInfo, containerWidth = 320, containerHeight = 48) {
+        function generateSparklineSVG(series, trendInfo, containerWidth = 320, containerHeight = 48, labels = null, fullLabels = null) {
           const maxVal = Math.max(...series, 1);
           const minVal = Math.min(...series, 0);
           const range = (maxVal - minVal) || 1;
@@ -11746,11 +11911,14 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           const padY = 6;
           const effW = containerWidth - (padX * 2);
           const effH = containerHeight - (padY * 2);
+          const denom = Math.max(1, series.length - 1);
 
           const points = series.map((val, idx) => {
-            const x = padX + (idx / (series.length - 1)) * effW;
+            const x = padX + (idx / denom) * effW;
             const y = containerHeight - padY - ((val - minVal) / range) * effH;
-            return { x, y, val, month: MONTH_NAMES_SHORT[idx], fullMonth: MONTH_NAMES_FULL[idx] };
+            const shortLbl = (labels && labels[idx]) ? labels[idx] : (MONTH_NAMES_SHORT[idx] || ('M' + (idx + 1)));
+            const fullLbl = (fullLabels && fullLabels[idx]) ? fullLabels[idx] : (MONTH_NAMES_FULL[idx] || shortLbl);
+            return { x, y, val, month: shortLbl, fullMonth: fullLbl };
           });
 
           // Build smooth cubic Bézier curve
@@ -11782,7 +11950,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             pointsHtml += `
               <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="${fill}" stroke="var(--bg-card)" stroke-width="1.5"
                 style="transition:transform 0.15s ease, r 0.15s ease;" class="sparkline-dot" data-idx="${i}" />
-              <rect x="${(pt.x - effW / 24).toFixed(1)}" y="0" width="${(effW / 12).toFixed(1)}" height="${containerHeight}"
+              <rect x="${(pt.x - effW / Math.max(2, series.length * 2)).toFixed(1)}" y="0" width="${(effW / Math.max(1, series.length)).toFixed(1)}" height="${containerHeight}"
                 fill="transparent" style="cursor:crosshair;"
                 onmouseenter="showSparklineTooltip(event, '${pt.fullMonth}', ${pt.val}, ${trendInfo.total}, ${pt.x}, ${pt.y})"
                 onmouseleave="hideSparklineTooltip()" />
@@ -11822,8 +11990,55 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           tt.style.display = 'none';
         }
 
+        let sparklineViewMode = '12m';
+        let activeSparklineItem = null;
+
+        function setSparklineMode(mode) {
+          sparklineViewMode = (mode === 'all') ? 'all' : '12m';
+          const b12 = document.getElementById('spark-mode-12m');
+          const bAll = document.getElementById('spark-mode-all');
+          if (b12) {
+            b12.style.background = sparklineViewMode === '12m' ? 'var(--accent)' : 'transparent';
+            b12.style.color = sparklineViewMode === '12m' ? '#fff' : 'var(--text-muted)';
+          }
+          if (bAll) {
+            bAll.style.background = sparklineViewMode === 'all' ? 'var(--accent)' : 'transparent';
+            bAll.style.color = sparklineViewMode === 'all' ? '#fff' : 'var(--text-muted)';
+          }
+          if (activeSparklineItem) renderItemModalSparkline(activeSparklineItem);
+        }
+
         function renderItemModalSparkline(item) {
-          const series = getItemMonthlySeries(item);
+          activeSparklineItem = item;
+          let series = [];
+          let labels = [];
+          let fullLabels = [];
+
+          const hasAll = Array.isArray(item.monthly_consumption_all) && item.monthly_consumption_all.length > 0;
+          if (hasAll && sparklineViewMode === 'all') {
+            series = item.monthly_consumption_all.map(m => Math.max(0, parseFloat(m.qty) || 0));
+            labels = item.monthly_consumption_all.map(m => m.label || '');
+            fullLabels = item.monthly_consumption_all.map(m => m.fullLabel || m.label || '');
+          } else {
+            series = getItemMonthlySeries(item);
+            if (Array.isArray(item.monthly_consumption_labels) && item.monthly_consumption_labels.length === series.length) {
+              labels = item.monthly_consumption_labels;
+            } else if (hasAll) {
+              const tail = item.monthly_consumption_all.slice(-series.length);
+              labels = tail.map(m => m.label || '');
+              fullLabels = tail.map(m => m.fullLabel || m.label || '');
+            } else {
+              labels = series.map((_, i) => MONTH_NAMES_SHORT[i] || ('M' + (i + 1)));
+            }
+            if (fullLabels.length !== series.length) {
+              if (Array.isArray(item.monthly_consumption_full_labels) && item.monthly_consumption_full_labels.length === series.length) {
+                fullLabels = item.monthly_consumption_full_labels;
+              } else {
+                fullLabels = labels.slice();
+              }
+            }
+          }
+
           const trend = analyzeConsumptionTrend(series);
 
           // Update trend badge
@@ -11833,10 +12048,40 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             badgeEl.textContent = trend.badgeText;
           }
 
-          // Update Stats
-          const peakMonth = MONTH_NAMES_SHORT[trend.peakIdx] || '—';
-          const lowMonth = MONTH_NAMES_SHORT[trend.lowIdx] || '—';
+          // Update Title with live window range
           const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+          const firstLbl = labels[0] || '';
+          const lastLbl = labels[labels.length - 1] || '';
+          const rangeStr = (firstLbl && lastLbl) ? ` (${firstLbl} – ${lastLbl})` : '';
+          setTxt('item-modal-sparkline-title', (sparklineViewMode === 'all' ? 'All-History Trend' : series.length + '-Mo Trend') + rangeStr);
+
+          // Update Toggle button label
+          const bAll = document.getElementById('spark-mode-all');
+          if (bAll) {
+            bAll.disabled = !hasAll;
+            bAll.style.opacity = hasAll ? '1' : '0.4';
+            bAll.textContent = hasAll ? `All (${item.monthly_consumption_all.length})` : 'All';
+          }
+
+          // Render dynamic X-axis month/year labels — always show first and last month cleanly with zero clipping
+          const monthsEl = document.getElementById('item-modal-sparkline-months');
+          if (monthsEl) {
+            const maxVisible = 7;
+            if (labels.length <= maxVisible) {
+              monthsEl.innerHTML = labels.map(l => `<span style="white-space:nowrap;">${l}</span>`).join('');
+            } else {
+              const picked = [];
+              for (let i = 0; i < maxVisible; i++) {
+                const idx = Math.round((i / (maxVisible - 1)) * (labels.length - 1));
+                if (!picked.includes(idx)) picked.push(idx);
+              }
+              monthsEl.innerHTML = picked.map(idx => `<span style="white-space:nowrap;">${labels[idx]}</span>`).join('');
+            }
+          }
+
+          // Update Stats with dynamic month/year
+          const peakMonth = labels[trend.peakIdx] || '—';
+          const lowMonth = labels[trend.lowIdx] || '—';
 
           setTxt('item-modal-sparkline-peak', `Peak: ${peakMonth} (${fmt(trend.peakVal)})`);
           setTxt('item-modal-sparkline-low', `${lowMonth} (${fmt(trend.lowVal)})`);
@@ -11846,11 +12091,73 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           // Render SVG
           const svgContainer = document.getElementById('item-modal-sparkline-svg');
           if (svgContainer) {
-            svgContainer.innerHTML = generateSparklineSVG(series, trend, 320, 48);
+            svgContainer.innerHTML = generateSparklineSVG(series, trend, 320, 48, labels, fullLabels);
           }
         }
 
         let activeModalItemCode = '';
+
+        function renderItemModalExpiryBatches(item) {
+          const bodyEl = document.getElementById('item-modal-expiry-body');
+          const countEl = document.getElementById('item-modal-expiry-count');
+          if (!bodyEl) return;
+
+          const ic = String(item.item_code || '').trim().toUpperCase();
+          const dc = String(item.dci_code || '').trim().toUpperCase();
+          const sourceList = (Array.isArray(window.allExpiryBatches) && window.allExpiryBatches.length > 0) ? window.allExpiryBatches : (Array.isArray(allNearExpiring) ? allNearExpiring : []);
+
+          const matches = sourceList.filter(r => {
+            const rCode = String(r.item_code || '').trim().toUpperCase();
+            const rDci  = String(r.dci_code || '').trim().toUpperCase();
+            return (ic && (rCode === ic || rDci === ic)) || (dc && (rCode === dc || rDci === dc));
+          }).sort((a, b) => (parseFloat(a.days_left) || 9999) - (parseFloat(b.days_left) || 9999));
+
+          if (countEl) {
+            countEl.textContent = matches.length + (matches.length === 1 ? ' batch' : ' batches');
+          }
+
+          if (matches.length === 0) {
+            bodyEl.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-muted); font-size:11px; background:var(--bg-card2); border-radius:6px; border:1px dashed var(--border-lit);">No active expiry batches found in the 4 room sheets.</div>';
+            return;
+          }
+
+          const areaIcons = { warehouse: '🏭', storage: '🏥', dispensing: '🩺', consignment: '🤝' };
+          const rowsHtml = matches.map(m => {
+            const areaLbl = m.source_label || m.source || '—';
+            const icon = areaIcons[String(m.source || '').toLowerCase()] || '📍';
+            const brand = m.brand_name || '—';
+            const exp = m.expiration_date || m.expiry_date || '—';
+            const qty = parseFloat(m.sheet_qty !== undefined && m.sheet_qty > 0 ? m.sheet_qty : (m.total_qty || m.total_stocks_on_hand || 0)) || 0;
+            const days = typeof m.days_left === 'number' ? m.days_left : null;
+            let badgeStyle = 'background:rgba(14,165,233,0.12); color:#0284c7; border:1px solid rgba(14,165,233,0.3);';
+            if (days !== null && days < 0) {
+              badgeStyle = 'background:rgba(239,68,68,0.16); color:#dc2626; border:1px solid rgba(239,68,68,0.4);';
+            } else if (days !== null && days <= 90) {
+              badgeStyle = 'background:rgba(239,68,68,0.14); color:#b91c1c; border:1px solid rgba(239,68,68,0.35);';
+            } else if (days !== null && days <= 180) {
+              badgeStyle = 'background:rgba(245,158,11,0.16); color:#b45309; border:1px solid rgba(245,158,11,0.4);';
+            }
+            const mergedNote = (m.batch_count && m.batch_count > 1)
+              ? ' <span style="font-size:9px; color:#0284c7; font-weight:700;" title="Merged: ' + String(m.batch_id || '').replace(/"/g, '&quot;') + '">(' + m.batch_count + ')</span>'
+              : '';
+            return '<tr style="border-bottom:1px solid var(--border);">' +
+              '<td style="padding:5px 4px; font-weight:700; white-space:nowrap;">' + icon + ' ' + areaLbl + '</td>' +
+              '<td style="padding:5px 4px; color:var(--text-muted); max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + brand.replace(/"/g, '&quot;') + '">' + brand + '</td>' +
+              '<td style="padding:5px 4px; text-align:center; white-space:nowrap;"><span style="padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; ' + badgeStyle + '">' + exp + '</span></td>' +
+              '<td style="padding:5px 4px; text-align:right; font-weight:800; color:var(--text-main); white-space:nowrap;">' + fmt(qty) + mergedNote + '</td>' +
+              '</tr>';
+          }).join('');
+
+          bodyEl.innerHTML =
+            '<table style="width:100%; border-collapse:collapse;">' +
+            '<thead><tr style="border-bottom:1px solid var(--border-lit); font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">' +
+            '<th style="text-align:left; padding:3px 4px;">Area</th>' +
+            '<th style="text-align:left; padding:3px 4px;">Brand</th>' +
+            '<th style="text-align:center; padding:3px 4px;">Expiry</th>' +
+            '<th style="text-align:right; padding:3px 4px;">Stock</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody></table>';
+        }
 
         function openItemModal(itemCode) {
           if (!itemCode) return;
@@ -11966,6 +12273,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           const val = parseFloat(item.inventory_value_php) || (totalStock * (acqPrice || sellingPrice));
           setTxt('item-modal-total-val', val > 0 ? '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—');
           setTxt('item-modal-uom', item.unit_of_measure || '—');
+          renderItemModalExpiryBatches(item);
 
           setTxt('item-modal-impact-date', formatExcelDate(item.date_of_impact));
           setTxt('item-modal-pending-po', fmt(item.pending_po_co_qty));
@@ -12227,7 +12535,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           const targetSec = document.getElementById('sec-' + id);
           if (targetSec) targetSec.classList.add('active');
           if (el) el.classList.add('active');
-          const titles = { dashboard: 'Dashboard', inventory: 'Inventory Masterlist', reorder: 'Reordering', 'near-expiry': 'Near Expiring Drugs', movements: 'Stock Movements & Audit', locator: (currentLocatorCategory === 'storage' ? 'Locator — Storage' : 'Locator — Warehouse'), analytics: 'Analytics', setup: 'Setup & Config' };
+          const titles = { dashboard: 'Dashboard', inventory: 'Inventory Masterlist', reorder: 'Reordering', 'near-expiry': 'Near Expiry Notifications', movements: 'Stock Movements & Audit', locator: (currentLocatorCategory === 'storage' ? 'Locator — Storage' : 'Locator — Warehouse'), analytics: 'Analytics', setup: 'Setup & Config' };
           const titleEl = document.getElementById('topbar-title');
           if (titleEl) titleEl.textContent = titles[id] || id;
           const searchBox = document.getElementById('global-search-box');
