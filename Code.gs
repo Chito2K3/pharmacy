@@ -1353,6 +1353,8 @@ function getNearExpiryNotifications() {
           tier: tier,
           horizon_tier: tier,
           tier_label: tierLabel,
+          expiry_tier: tierLabel,
+          expiry_tier_months: (tier === 'warning_6m' ? 6 : (tier === 'watch_9m' ? 9 : 3)),
           total_qty: sheetQty > 0 ? sheetQty : mainStock,
           total_stocks: sheetQty > 0 ? sheetQty : mainStock,
           total_stocks_on_hand: sheetQty > 0 ? sheetQty : mainStock,

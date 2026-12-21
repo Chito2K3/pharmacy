@@ -8891,9 +8891,16 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           if (it.expiry_tier_months != null && !isNaN(Number(it.expiry_tier_months))) {
             return Number(it.expiry_tier_months);
           }
-          const tStr = String(it.expiry_tier || '').toUpperCase();
-          const m = tStr.match(/(\d+)/);
-          if (m) return parseInt(m[1], 10);
+          const tStr = String(it.expiry_tier || it.tier || it.horizon_tier || it.tier_label || '').toUpperCase();
+          if (tStr.includes('6')) return 6;
+          if (tStr.includes('9')) return 9;
+          if (tStr.includes('3') || tStr.includes('EXPIRED')) return 3;
+          if (it.days_left !== undefined && it.days_left !== null && !isNaN(Number(it.days_left))) {
+            const d = Number(it.days_left);
+            if (d <= 90) return 3;
+            if (d <= 180) return 6;
+            if (d <= 270) return 9;
+          }
           return 3;
         }
 
@@ -12122,31 +12129,68 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
           }
 
           const areaIcons = { warehouse: '🏭', storage: '🏥', dispensing: '🩺', consignment: '🤝' };
-          const rowsHtml = matches.map(m => {
+          const rowsHtml = matches.map((m, idx) => {
+            const isFirst = idx === 0;
             const areaLbl = m.source_label || m.source || '—';
             const icon = areaIcons[String(m.source || '').toLowerCase()] || '📍';
             const brand = m.brand_name || '—';
             const exp = m.expiration_date || m.expiry_date || '—';
             const qty = parseFloat(m.sheet_qty !== undefined && m.sheet_qty > 0 ? m.sheet_qty : (m.total_qty || m.total_stocks_on_hand || 0)) || 0;
             const days = typeof m.days_left === 'number' ? m.days_left : null;
-            let badgeStyle = 'background:rgba(14,165,233,0.12); color:#0284c7; border:1px solid rgba(14,165,233,0.3);';
-            if (days !== null && days < 0) {
-              badgeStyle = 'background:rgba(239,68,68,0.16); color:#dc2626; border:1px solid rgba(239,68,68,0.4);';
+
+            let badgeStyle = 'background:rgba(14,165,233,0.10); color:#0284c7; border:1px solid rgba(14,165,233,0.25); font-size:10.5px; font-weight:700; padding:1px 6px;';
+            let rowBg = '';
+            if (isFirst) {
+              if (days !== null && days < 0) {
+                badgeStyle = 'background:#fee2e2; color:#991b1b; border:1.5px solid #dc2626; font-size:12.5px; font-weight:900; padding:2px 8px;';
+                rowBg = 'background:rgba(239,68,68,0.09);';
+              } else if (days !== null && days <= 90) {
+                badgeStyle = 'background:#fee2e2; color:#b91c1c; border:1.5px solid #ef4444; font-size:12.5px; font-weight:900; padding:2px 8px;';
+                rowBg = 'background:rgba(239,68,68,0.07);';
+              } else if (days !== null && days <= 180) {
+                badgeStyle = 'background:#fef3c7; color:#92400e; border:1.5px solid #d97706; font-size:12.5px; font-weight:900; padding:2px 8px;';
+                rowBg = 'background:rgba(245,158,11,0.09);';
+              } else {
+                badgeStyle = 'background:#ffedd5; color:#c2410c; border:1.5px solid #ea580c; font-size:12.5px; font-weight:900; padding:2px 8px;';
+                rowBg = 'background:rgba(234,88,12,0.07);';
+              }
             } else if (days !== null && days <= 90) {
-              badgeStyle = 'background:rgba(239,68,68,0.14); color:#b91c1c; border:1px solid rgba(239,68,68,0.35);';
+              badgeStyle = 'background:rgba(239,68,68,0.12); color:#b91c1c; border:1px solid rgba(239,68,68,0.3); font-size:10.5px; font-weight:700; padding:1px 6px;';
             } else if (days !== null && days <= 180) {
-              badgeStyle = 'background:rgba(245,158,11,0.16); color:#b45309; border:1px solid rgba(245,158,11,0.4);';
+              badgeStyle = 'background:rgba(245,158,11,0.12); color:#b45309; border:1px solid rgba(245,158,11,0.3); font-size:10.5px; font-weight:700; padding:1px 6px;';
             }
+
+            const fefoTag = isFirst ? ' <span style="font-size:8.5px; font-weight:900; padding:1px 4px; border-radius:3px; background:#ea580c; color:#fff; vertical-align:middle;">FEFO #1</span>' : '';
             const mergedNote = (m.batch_count && m.batch_count > 1)
               ? ' <span style="font-size:9px; color:#0284c7; font-weight:700;" title="Merged: ' + String(m.batch_id || '').replace(/"/g, '&quot;') + '">(' + m.batch_count + ')</span>'
               : '';
-            return '<tr style="border-bottom:1px solid var(--border);">' +
-              '<td style="padding:5px 4px; font-weight:700; white-space:nowrap;">' + icon + ' ' + areaLbl + '</td>' +
-              '<td style="padding:5px 4px; color:var(--text-muted); max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + brand.replace(/"/g, '&quot;') + '">' + brand + '</td>' +
-              '<td style="padding:5px 4px; text-align:center; white-space:nowrap;"><span style="padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; ' + badgeStyle + '">' + exp + '</span></td>' +
-              '<td style="padding:5px 4px; text-align:right; font-weight:800; color:var(--text-main); white-space:nowrap;">' + fmt(qty) + mergedNote + '</td>' +
+            return '<tr style="border-bottom:1px solid var(--border); ' + rowBg + '">' +
+              '<td style="padding:6px 4px; font-weight:700; white-space:nowrap;">' + icon + ' ' + areaLbl + fefoTag + '</td>' +
+              '<td style="padding:6px 4px; color:var(--text-muted); max-width:95px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + brand.replace(/"/g, '&quot;') + '">' + brand + '</td>' +
+              '<td style="padding:6px 4px; text-align:center; white-space:nowrap;"><span style="border-radius:5px; ' + badgeStyle + '">' + exp + '</span></td>' +
+              '<td style="padding:6px 4px; text-align:right; font-weight:800; color:var(--text-main); white-space:nowrap; font-size:' + (isFirst ? '13.5px' : '11.5px') + ';">' + fmt(qty) + mergedNote + '</td>' +
               '</tr>';
           }).join('');
+
+          const first = matches[0];
+          const fArea = first.source_label || first.source || '—';
+          const fIcon = areaIcons[String(first.source || '').toLowerCase()] || '📍';
+          const fBrand = first.brand_name ? (' — ' + first.brand_name) : '';
+          const fExp = first.expiration_date || first.expiry_date || '—';
+          const fQty = parseFloat(first.sheet_qty !== undefined && first.sheet_qty > 0 ? first.sheet_qty : (first.total_qty || first.total_stocks_on_hand || 0)) || 0;
+          const fDays = typeof first.days_left === 'number' ? first.days_left : null;
+          let bannerBg = 'rgba(234,88,12,0.10)', bannerBorder = '#ea580c', bannerColor = '#9a3412';
+          if (fDays !== null && fDays <= 90) {
+            bannerBg = 'rgba(239,68,68,0.10)'; bannerBorder = '#dc2626'; bannerColor = '#991b1b';
+          } else if (fDays !== null && fDays <= 180) {
+            bannerBg = 'rgba(245,158,11,0.12)'; bannerBorder = '#d97706'; bannerColor = '#92400e';
+          }
+          const fefoBanner =
+            '<div style="margin-top:10px; padding:8px 10px; border-radius:8px; background:' + bannerBg + '; border:1.5px solid ' + bannerBorder + '; color:' + bannerColor + '; font-size:11.5px; line-height:1.4;">' +
+            '<div style="font-weight:900; font-size:11px; letter-spacing:0.3px;">⚠️ APPLY FEFO (First Expired, First Out)</div>' +
+            '<div style="margin-top:2px; font-weight:600;">Please dispense the nearest expiry batch first: ' +
+            '<strong>' + fIcon + ' ' + fArea + fBrand + ' • Exp. ' + fExp + ' (' + fmt(fQty) + ' u)</strong></div>' +
+            '</div>';
 
           bodyEl.innerHTML =
             '<table style="width:100%; border-collapse:collapse;">' +
@@ -12156,7 +12200,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             '<th style="text-align:center; padding:3px 4px;">Expiry</th>' +
             '<th style="text-align:right; padding:3px 4px;">Stock</th>' +
             '</tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody></table>';
+            '<tbody>' + rowsHtml + '</tbody></table>' + fefoBanner;
         }
 
         function openItemModal(itemCode) {
