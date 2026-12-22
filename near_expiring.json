@@ -9,7 +9,7 @@
     "EXPIRING WITHIN 6 MONTHS",
     "EXPIRING WITHIN 9 MONTHS"
   ],
-  "syncedAt": "2026-12-21T00:51:50.361936Z",
+  "syncedAt": "2026-12-22T02:57:58.727664Z",
   "items": [
     {
       "id": 1,
@@ -629,8 +629,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 7345.5,
-      "estimated_value_php": 66109.5
+      "unit_cost": 7028.0,
+      "estimated_value_php": 63252.0
     },
     {
       "id": 28,
@@ -813,8 +813,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 46.13,
-      "estimated_value_php": 11624.76
+      "unit_cost": 49.11,
+      "estimated_value_php": 12375.72
     },
     {
       "id": 36,
@@ -928,8 +928,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 12.79,
-      "estimated_value_php": 3427.72
+      "unit_cost": 20.0,
+      "estimated_value_php": 5360.0
     },
     {
       "id": 41,
@@ -1066,8 +1066,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 43.99,
-      "estimated_value_php": 21951.01
+      "unit_cost": 42.34,
+      "estimated_value_php": 21127.66
     },
     {
       "id": 47,
@@ -1204,8 +1204,8 @@
       "gl_note": "",
       "followup_note": "",
       "extra_note": "",
-      "unit_cost": 34.45,
-      "estimated_value_php": 32693.05
+      "unit_cost": 0.0,
+      "estimated_value_php": 0.0
     },
     {
       "id": 53,
