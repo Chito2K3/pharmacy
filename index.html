@@ -3802,6 +3802,26 @@
     table:has(#ne-tbody) tbody tr td:nth-child(8) {
       display: none !important;
     }
+  
+    .fefo-guide-card {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      border-width: 1.5px;
+      border-style: solid;
+    }
+    .fefo-guide-card strong { color: #f8fafc; }
+    .fefo-guide-card.fefo-orange { background: rgba(234,88,12,0.16); border-color: #f97316; color: #fed7aa; }
+    .fefo-guide-card.fefo-red    { background: rgba(239,68,68,0.18); border-color: #f87171; color: #fecaca; }
+    .fefo-guide-card.fefo-amber  { background: rgba(245,158,11,0.16); border-color: #fbbf24; color: #fef08a; }
+    [data-theme="light"] .fefo-guide-card strong { color: #0f172a; }
+    [data-theme="light"] .fefo-guide-card.fefo-orange { background: rgba(234,88,12,0.09); border-color: #ea580c; color: #9a3412; }
+    [data-theme="light"] .fefo-guide-card.fefo-red    { background: rgba(239,68,68,0.10); border-color: #dc2626; color: #991b1b; }
+    [data-theme="light"] .fefo-guide-card.fefo-amber  { background: rgba(245,158,11,0.12); border-color: #d97706; color: #92400e; }
+    .fefo-guide-card.fefo-disp   { background: rgba(14,165,233,0.14); border-color: #38bdf8; color: #bae6fd; }
+    [data-theme="light"] .fefo-guide-card.fefo-disp { background: rgba(14,165,233,0.10); border-color: #0284c7; color: #075985; }
   </style>
 </head>
 
@@ -5717,10 +5737,11 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               <!-- Expiry & Batch Stocks by Area (4 Google Sheets — merged) -->
               <div id="item-modal-expiry-card" style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                  <span style="font-size:11px; font-weight:800; color:var(--text-main); letter-spacing:0.3px;">⏳ EXPIRY &amp; BATCH STOCKS (4 SHEETS)</span>
+                  <span style="font-size:11px; font-weight:800; color:var(--text-main); letter-spacing:0.3px;">⏳ EXPIRY &amp; BATCH STOCKS</span>
                   <span id="item-modal-expiry-count" class="badge text-xs" style="background:var(--bg-card2); border:1px solid var(--border-lit); color:var(--text-muted); font-weight:700;">0 batches</span>
                 </div>
-                <div id="item-modal-expiry-body" style="max-height:175px; overflow-y:auto; font-size:11.5px;"></div>
+                <div id="item-modal-expiry-body" style="max-height:165px; overflow-y:auto; font-size:11.5px;"></div>
+                <div id="item-modal-fefo-guide"></div>
               </div>
 
             </div>
@@ -7627,6 +7648,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               if (el) el.textContent = (allNearExpiring ? allNearExpiring.length : 0).toLocaleString();
               const b = document.getElementById('near-expiry-badge');
               if (b) b.textContent = (allNearExpiring ? allNearExpiring.length : 0).toString();
+              if (window.activeExpiryModalItem) renderItemModalExpiryBatches(window.activeExpiryModalItem);
             } catch (e) { }
           }).catch(e => console.warn('Near expiring load error:', e));
 
@@ -8716,6 +8738,7 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
                 window.allExpiryBatches = Array.isArray(notifData.allBatches) && notifData.allBatches.length > 0 ? notifData.allBatches : notifData.items;
                 window.nearExpirySourceCounts = notifData.countsBySource || null;
                 window.nearExpirySourceErrors = notifData.sourceErrors || null;
+                window.nearExpiryDiag = notifData.diag || null;
                 sourceType = 'four_sheet_notifications';
               }
             }
@@ -12105,26 +12128,48 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
         let activeModalItemCode = '';
 
         function renderItemModalExpiryBatches(item) {
+          window.activeExpiryModalItem = item;
           const bodyEl = document.getElementById('item-modal-expiry-body');
           const countEl = document.getElementById('item-modal-expiry-count');
           if (!bodyEl) return;
 
           const ic = String(item.item_code || '').trim().toUpperCase();
           const dc = String(item.dci_code || '').trim().toUpperCase();
+          const descNorm = String(item.description || item.generic_name || '').trim().toUpperCase();
           const sourceList = (Array.isArray(window.allExpiryBatches) && window.allExpiryBatches.length > 0) ? window.allExpiryBatches : (Array.isArray(allNearExpiring) ? allNearExpiring : []);
 
           const matches = sourceList.filter(r => {
             const rCode = String(r.item_code || '').trim().toUpperCase();
             const rDci  = String(r.dci_code || '').trim().toUpperCase();
-            return (ic && (rCode === ic || rDci === ic)) || (dc && (rCode === dc || rDci === dc));
+            const rDesc = String(r.item_description || r.description || '').trim().toUpperCase();
+            if (ic && (rCode === ic || rDci === ic)) return true;
+            if (dc && (rCode === dc || rDci === dc)) return true;
+            if (descNorm && rDesc && rDesc === descNorm) return true;
+            return false;
           }).sort((a, b) => (parseFloat(a.days_left) || 9999) - (parseFloat(b.days_left) || 9999));
 
           if (countEl) {
             countEl.textContent = matches.length + (matches.length === 1 ? ' batch' : ' batches');
+            countEl.title = 'Total batches loaded from 4 room sheets: ' + sourceList.length;
           }
 
+          const guideEl = document.getElementById('item-modal-fefo-guide');
           if (matches.length === 0) {
-            bodyEl.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-muted); font-size:11px; background:var(--bg-card2); border-radius:6px; border:1px dashed var(--border-lit);">No active expiry batches found in the 4 room sheets.</div>';
+            const cW = sourceList.filter(x => x.source === 'warehouse').length;
+            const cS = sourceList.filter(x => x.source === 'storage').length;
+            const cC = sourceList.filter(x => x.source === 'consignment').length;
+            const cD = sourceList.filter(x => x.source === 'dispensing').length;
+            const diagTxt = window.nearExpiryDiag
+              ? '<div style="margin-top:3px; font-size:9px; opacity:0.75;">Consign diag: ' + JSON.stringify(window.nearExpiryDiag.consignment || {}) + '</div>'
+              : '';
+            const errTxt = ((window.nearExpirySourceErrors && Object.keys(window.nearExpirySourceErrors).length > 0)
+              ? '<div style="margin-top:4px; color:#f87171;">Errors: ' + JSON.stringify(window.nearExpirySourceErrors) + '</div>'
+              : '') + diagTxt;
+            bodyEl.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-muted); font-size:11px; background:var(--bg-card2); border-radius:6px; border:1px dashed var(--border-lit);">' +
+              'No active expiry batches found for <strong>' + (dc || ic) + '</strong>.' +
+              '<div style="margin-top:4px; font-size:9.5px; opacity:0.8;">Loaded: W:' + cW + ' • S:' + cS + ' • C:' + cC + ' • D:' + cD + '</div>' +
+              errTxt + '</div>';
+            if (guideEl) guideEl.innerHTML = '';
             return;
           }
 
@@ -12172,26 +12217,6 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
               '</tr>';
           }).join('');
 
-          const first = matches[0];
-          const fArea = first.source_label || first.source || '—';
-          const fIcon = areaIcons[String(first.source || '').toLowerCase()] || '📍';
-          const fBrand = first.brand_name ? (' — ' + first.brand_name) : '';
-          const fExp = first.expiration_date || first.expiry_date || '—';
-          const fQty = parseFloat(first.sheet_qty !== undefined && first.sheet_qty > 0 ? first.sheet_qty : (first.total_qty || first.total_stocks_on_hand || 0)) || 0;
-          const fDays = typeof first.days_left === 'number' ? first.days_left : null;
-          let bannerBg = 'rgba(234,88,12,0.10)', bannerBorder = '#ea580c', bannerColor = '#9a3412';
-          if (fDays !== null && fDays <= 90) {
-            bannerBg = 'rgba(239,68,68,0.10)'; bannerBorder = '#dc2626'; bannerColor = '#991b1b';
-          } else if (fDays !== null && fDays <= 180) {
-            bannerBg = 'rgba(245,158,11,0.12)'; bannerBorder = '#d97706'; bannerColor = '#92400e';
-          }
-          const fefoBanner =
-            '<div style="margin-top:10px; padding:8px 10px; border-radius:8px; background:' + bannerBg + '; border:1.5px solid ' + bannerBorder + '; color:' + bannerColor + '; font-size:11.5px; line-height:1.4;">' +
-            '<div style="font-weight:900; font-size:11px; letter-spacing:0.3px;">⚠️ APPLY FEFO (First Expired, First Out)</div>' +
-            '<div style="margin-top:2px; font-weight:600;">Please dispense the nearest expiry batch first: ' +
-            '<strong>' + fIcon + ' ' + fArea + fBrand + ' • Exp. ' + fExp + ' (' + fmt(fQty) + ' u)</strong></div>' +
-            '</div>';
-
           bodyEl.innerHTML =
             '<table style="width:100%; border-collapse:collapse;">' +
             '<thead><tr style="border-bottom:1px solid var(--border-lit); font-size:9.5px; color:var(--text-muted); text-transform:uppercase;">' +
@@ -12200,7 +12225,99 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             '<th style="text-align:center; padding:3px 4px;">Expiry</th>' +
             '<th style="text-align:right; padding:3px 4px;">Stock</th>' +
             '</tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody></table>' + fefoBanner;
+            '<tbody>' + rowsHtml + '</tbody></table>';
+
+          // Render fixed FEFO Picking Guide OUTSIDE the scroll box
+          // Separates Dispensing (already on front shelf) from Supply rooms (Warehouse, Storage, Consignment)
+          if (guideEl) {
+            const supplyMatches = matches.filter(m => String(m.source || '').toLowerCase() !== 'dispensing');
+            const dispMatches   = matches.filter(m => String(m.source || '').toLowerCase() === 'dispensing');
+            const uom = item.unit_of_measure || 'units';
+
+            let guideHtml = '';
+
+            // A. Dispensing Shelf Notice (if Dispensing has a batch expiring earlier than supply OR within 9 mos OR no supply exists)
+            const firstDisp = dispMatches.length > 0 ? dispMatches[0] : null;
+            const firstSupply = supplyMatches.length > 0 ? supplyMatches[0] : null;
+            const showDispNotice = firstDisp && (
+              !firstSupply ||
+              (typeof firstDisp.days_left === 'number' && firstDisp.days_left <= 270) ||
+              (typeof firstDisp.days_left === 'number' && typeof firstSupply.days_left === 'number' && firstDisp.days_left < firstSupply.days_left)
+            );
+
+            if (showDispNotice) {
+              const dBrand = firstDisp.brand_name || '—';
+              const dExp = firstDisp.expiration_date || firstDisp.expiry_date || '—';
+              const dQty = parseFloat(firstDisp.sheet_qty !== undefined && firstDisp.sheet_qty > 0 ? firstDisp.sheet_qty : (firstDisp.total_qty || firstDisp.total_stocks_on_hand || 0)) || 0;
+              const dDays = typeof firstDisp.days_left === 'number' ? firstDisp.days_left : null;
+              const dTone = (dDays !== null && dDays <= 90) ? 'fefo-red' : 'fefo-disp';
+              const dBadgeBg = (dDays !== null && dDays <= 90) ? '#dc2626' : '#0284c7';
+              const dDaysTxt = dDays === null ? '—' : (dDays < 0 ? (Math.abs(dDays) + ' days past due') : (dDays + ' days left'));
+              const dAction = (dDays !== null && dDays < 0)
+                ? 'STOP: Expired stock on Dispensing shelf. Remove immediately.'
+                : 'Dispense this existing shelf stock first before opening newly pulled stock.';
+
+              guideHtml +=
+                '<div class="fefo-guide-card ' + dTone + '">' +
+                '<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;">' +
+                '<span style="background:' + dBadgeBg + '; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border-radius:4px; letter-spacing:0.4px;">🩺 ALREADY IN DISPENSING — DISPENSE FIRST</span>' +
+                '</div>' +
+                '<div style="font-size:11px; line-height:1.45;">' +
+                '<strong>' + dBrand + '</strong> • Exp. <strong>' + dExp + '</strong> • <strong>' + fmt(dQty) + ' ' + uom + '</strong> (' + dDaysTxt + ')' +
+                '</div>' +
+                '<div style="margin-top:4px; font-size:10.5px; font-weight:700;">▸ ' + dAction + '</div>' +
+                '</div>';
+            }
+
+            // B. Supply Area Pull Guide (Warehouse / Storage / Consignment ONLY)
+            if (firstSupply) {
+              const sArea = firstSupply.source_label || firstSupply.source || '—';
+              const sIcon = areaIcons[String(firstSupply.source || '').toLowerCase()] || '📍';
+              const sBrand = firstSupply.brand_name || '—';
+              const sExp = firstSupply.expiration_date || firstSupply.expiry_date || '—';
+              const sQty = parseFloat(firstSupply.sheet_qty !== undefined && firstSupply.sheet_qty > 0 ? firstSupply.sheet_qty : (firstSupply.total_qty || firstSupply.total_stocks_on_hand || 0)) || 0;
+              const sDays = typeof firstSupply.days_left === 'number' ? firstSupply.days_left : null;
+              const sBatch = firstSupply.batch_id ? String(firstSupply.batch_id) : '—';
+
+              let toneCls = 'fefo-orange', bannerBorder = '#ea580c', badgeBg = '#ea580c';
+              let actionMsg = 'Pull this batch next when refilling Dispensing.';
+              let headerTag = 'PULL NEXT TO DISPENSING (FEFO #1 SUPPLY)';
+              if (sDays !== null && sDays < 0) {
+                toneCls = 'fefo-red'; bannerBorder = '#dc2626'; badgeBg = '#dc2626';
+                actionMsg = 'STOP: Do not pull to Dispensing. Quarantine / remove from supply.';
+                headerTag = 'EXPIRED SUPPLY BATCH — DO NOT PULL';
+              } else if (sDays !== null && sDays <= 90) {
+                toneCls = 'fefo-red'; bannerBorder = '#dc2626'; badgeBg = '#dc2626';
+                actionMsg = 'URGENT: Pull immediately to Dispensing and prioritize dispensing.';
+                headerTag = 'URGENT PULL — EXPIRING ≤ 3 MONTHS';
+              } else if (sDays !== null && sDays <= 180) {
+                toneCls = 'fefo-amber'; bannerBorder = '#d97706'; badgeBg = '#d97706';
+                actionMsg = 'SOON: Pull next and rotate to the front of Dispensing shelf.';
+                headerTag = 'FEFO PULL — EXPIRING 4–6 MONTHS';
+              }
+
+              const daysText = sDays === null ? '—' : (sDays < 0 ? (Math.abs(sDays) + ' days past due') : (sDays + ' days left'));
+              const batchShort = sBatch.length > 26 ? (sBatch.slice(0, 24) + '…') : sBatch;
+
+              guideHtml +=
+                '<div class="fefo-guide-card ' + toneCls + '">' +
+                '<div style="display:flex; align-items:center; gap:6px; margin-bottom:7px;">' +
+                '<span style="background:' + badgeBg + '; color:#fff; font-size:9px; font-weight:900; padding:2px 6px; border-radius:4px; letter-spacing:0.4px;">🚚 ' + headerTag + '</span>' +
+                '</div>' +
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:11px; border-top:1px dashed ' + bannerBorder + '66; border-bottom:1px dashed ' + bannerBorder + '66; padding:6px 0;">' +
+                '<div><span style="opacity:0.8; font-weight:600;">Pull from:</span> <strong>' + sIcon + ' ' + sArea + '</strong></div>' +
+                '<div><span style="opacity:0.8; font-weight:600;">Brand:</span> <strong>' + sBrand + '</strong></div>' +
+                '<div><span style="opacity:0.8; font-weight:600;">Expiry:</span> <strong>' + sExp + '</strong></div>' +
+                '<div><span style="opacity:0.8; font-weight:600;">Qty:</span> <strong>' + fmt(sQty) + ' ' + uom + '</strong></div>' +
+                '<div><span style="opacity:0.8; font-weight:600;">Days:</span> <strong>' + daysText + '</strong></div>' +
+                '<div title="' + sBatch.replace(/"/g, '&quot;') + '" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="opacity:0.8; font-weight:600;">Batch:</span> <strong>' + batchShort + '</strong></div>' +
+                '</div>' +
+                '<div style="margin-top:6px; font-size:11px; font-weight:700;">▸ Action: ' + actionMsg + '</div>' +
+                '</div>';
+            }
+
+            guideEl.innerHTML = guideHtml;
+          }
         }
 
         function openItemModal(itemCode) {

@@ -1176,17 +1176,44 @@ function parseExpiryDateSafe(val) {
   if (val instanceof Date && !isNaN(val.getTime())) return val;
   const s = String(val).trim();
   if (!s || s === '-' || s === '—') return null;
-  // Handle DD/MM/YYYY (e.g. 31/10/2028)
+
+  // 1. DD/MM/YYYY or MM/DD/YYYY (e.g. 30/06/2029 or 6/30/2029)
   const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
   if (dmy) {
-    let d = parseInt(dmy[1], 10);
-    let m = parseInt(dmy[2], 10);
+    let a = parseInt(dmy[1], 10);
+    let b = parseInt(dmy[2], 10);
     let y = parseInt(dmy[3], 10);
     if (y < 100) y += 2000;
-    if (m > 12 && d <= 12) { const tmp = d; d = m; m = tmp; }
+    // If first part > 12 it's definitely DD/MM/YYYY; if second part > 12 it's MM/DD/YYYY
+    let d, m;
+    if (a > 12) { d = a; m = b; }
+    else if (b > 12) { d = b; m = a; }
+    else { d = a; m = b; } // default DD/MM/YYYY (PH sheet format)
     const dt = new Date(y, m - 1, d);
     return isNaN(dt.getTime()) ? null : dt;
   }
+
+  // 2. YYYY-MM-DD
+  const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (ymd) {
+    const dt = new Date(parseInt(ymd[1], 10), parseInt(ymd[2], 10) - 1, parseInt(ymd[3], 10));
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  // 3. DD-Mon (missing year, e.g. "31-Oct") -> assume current or next year
+  const dm = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3,})$/);
+  if (dm) {
+    const now = new Date();
+    let dt = new Date(dm[2] + ' ' + dm[1] + ', ' + now.getFullYear());
+    if (!isNaN(dt.getTime())) {
+      if (dt.getTime() < now.getTime() - 1000 * 60 * 60 * 24 * 60) {
+        dt = new Date(dm[2] + ' ' + dm[1] + ', ' + (now.getFullYear() + 1));
+      }
+      return dt;
+    }
+  }
+
+  // 4. Native JS parse (handles "Jun 30, 2029", "31-Oct-2028", "Oct 2027", etc.)
   const dt = new Date(s);
   return isNaN(dt.getTime()) ? null : dt;
 }
@@ -1215,6 +1242,7 @@ function getNearExpiryNotifications() {
   const countsBySource = { warehouse: 0, storage: 0, consignment: 0, dispensing: 0 };
   const countsByTier = { expired: 0, critical_3m: 0, warning_6m: 0, watch_9m: 0 };
   const sourceErrors = {};
+  const diag = {};
 
   NEAR_EXPIRY_SOURCES.forEach(src => {
     try {
@@ -1224,7 +1252,9 @@ function getNearExpiryNotifications() {
       const lastRow = sheet.getLastRow();
       if (lastRow < 2) return;
       const lastCol = Math.min(10, sheet.getLastColumn());
-      const rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+      const rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+      const d = { totalRows: rows.length, loaded: 0, zeroQty: 0, hasDateOut: 0, badExp: 0, noCode: 0, sampleBadExp: '' };
+      diag[src.key] = d;
 
       rows.forEach(row => {
         const itemCode = String(row[0] || '').trim();
@@ -1232,26 +1262,35 @@ function getNearExpiryNotifications() {
         const brand    = String(row[2] || '').trim();
         const uom      = String(row[3] || '').trim();
         const sheetQty = safeNum(row[4]);
-        const expRaw   = row[5];
-        const dateOut  = String(row[7] || '').trim();
+        const expRaw   = String(row[5] || '').trim();
+        const dateOutRaw = String(row[7] || '').trim();
+        const dateOut  = (dateOutRaw === '-' || dateOutRaw === '—') ? '' : dateOutRaw;
         const batchId  = String(row[8] || '').trim();
         const remarks  = lastCol >= 10 ? String(row[9] || '').trim() : '';
 
-        if (!itemCode && !desc) return;
-        if (dateOut) return; // Skip already stocked-out rows
+        if (!itemCode && !desc) { d.noCode++; return; }
+        if (dateOut) d.hasDateOut++; // Track partial stock-outs, do NOT skip if sheetQty > 0!
+        if (sheetQty <= 0 && !expRaw) { d.zeroQty++; return; }
 
         const expDate = parseExpiryDateSafe(expRaw);
-        if (!expDate) return;
+        const daysLeft = expDate ? Math.round((expDate.getTime() - today.getTime()) / MS_DAY) : 9999;
+        const expFormatted = expDate
+          ? Utilities.formatDate(expDate, Session.getScriptTimeZone() || 'Asia/Manila', 'MMM dd, yyyy')
+          : (expRaw || 'No Expiry');
+        if (!expDate && sheetQty > 0) {
+          d.badExp++;
+          if (!d.sampleBadExp) d.sampleBadExp = itemCode + ':' + (expRaw || '(blank)');
+        }
 
-        const daysLeft = Math.round((expDate.getTime() - today.getTime()) / MS_DAY);
-        const expFormatted = Utilities.formatDate(expDate, Session.getScriptTimeZone() || 'Asia/Manila', 'MMM dd, yyyy');
-
-        // Always record into allBatches (NO 9-month cutoff) for the Item Detail Modal card
-        const mainItemAll = mainMap[itemCode.toUpperCase()] || null;
-        if (sheetQty > 0 || (mainItemAll && safeNum(mainItemAll.total_inventory_qty) > 0)) {
+        // Always record into allBatches (NO 9-month cutoff & NO silent drops for active qty > 0)
+        // Include ALL categories: Regular (DMR), Consignment (DMC), EP (DMEP), Donation (DMDON)
+        const icUpper = itemCode.toUpperCase();
+        const mainItemAll = mainMap[icUpper] || null;
+        if (sheetQty > 0) {
+          d.loaded++;
           const allKey = [
             src.key,
-            itemCode.toUpperCase(),
+            icUpper,
             brand.trim().toLowerCase(),
             expFormatted.toUpperCase()
           ].join('|');
@@ -1269,6 +1308,7 @@ function getNearExpiryNotifications() {
               source_label: src.label,
               item_code: itemCode,
               dci_code: mainItemAll ? (mainItemAll.dci_code || itemCode) : itemCode,
+              item_description: desc || (mainItemAll ? mainItemAll.description : ''),
               brand_name: brand,
               expiration_date: expFormatted,
               expiry_date: expFormatted,
@@ -1285,6 +1325,8 @@ function getNearExpiryNotifications() {
             allBatches.push(bEntry);
           }
         }
+
+        if (!expDate) return; // Strict valid date required for urgent Near Expiry alert queue
 
         let tier = '';
         let tierLabel = '';
@@ -1390,6 +1432,17 @@ function getNearExpiryNotifications() {
     countsBySource: countsBySource,
     countsByTier: countsByTier,
     tiers: countsByTier,
-    sourceErrors: sourceErrors
+    sourceErrors: sourceErrors,
+    diag: diag
   };
+}
+
+/** One-click diagnostic you can run inside Apps Script Editor to inspect Consignment rows. */
+function debugConsignment() {
+  const res = getNearExpiryNotifications();
+  Logger.log('DIAG: ' + JSON.stringify(res.diag, null, 2));
+  Logger.log('ERRORS: ' + JSON.stringify(res.sourceErrors));
+  Logger.log('TOTAL allBatches: ' + res.allBatches.length);
+  const dmc = res.allBatches.filter(b => b.item_code === 'DMC001114' || b.item_code === 'DMC001032');
+  Logger.log('DMC001114 & DMC001032 in allBatches: ' + JSON.stringify(dmc, null, 2));
 }
