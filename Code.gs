@@ -1200,7 +1200,21 @@ function parseExpiryDateSafe(val) {
     return isNaN(dt.getTime()) ? null : dt;
   }
 
-  // 3. DD-Mon (missing year, e.g. "31-Oct") -> assume current or next year
+  // 3. Mon-YY or Mon-YYYY (e.g. "Feb-29" = Feb 2029, "Mar-28" = Mar 2028) -> LAST day of that month!
+  const my = s.match(/^([A-Za-z]{3,})[\s\-\/]+(\d{2,4})$/);
+  if (my) {
+    const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const mKey = my[1].toLowerCase().slice(0, 3);
+    const mIdx = MONTHS.indexOf(mKey);
+    if (mIdx !== -1) {
+      let y = parseInt(my[2], 10);
+      if (y < 100) y += 2000;
+      // Day 0 of next month = exact last day of mIdx (handles leap years like Feb 2028 -> 29!)
+      return new Date(y, mIdx + 1, 0);
+    }
+  }
+
+  // 4. DD-Mon (missing year, e.g. "31-Oct") -> assume current or next year
   const dm = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3,})$/);
   if (dm) {
     const now = new Date();
@@ -1213,7 +1227,7 @@ function parseExpiryDateSafe(val) {
     }
   }
 
-  // 4. Native JS parse (handles "Jun 30, 2029", "31-Oct-2028", "Oct 2027", etc.)
+  // 5. Native JS parse (handles "Jun 30, 2029", "31-Oct-2028", "Oct 2027", etc.)
   const dt = new Date(s);
   return isNaN(dt.getTime()) ? null : dt;
 }
