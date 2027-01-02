@@ -9326,8 +9326,11 @@ stor@h.gov.ph  | Storage     | Staff B       | TRUE</code>
             }
 
             const expBadgeCls = tierMonths === 3 ? 'badge-critical' : (tierMonths === 6 ? 'badge-warning' : 'badge-accent');
+            const isAlreadyExpired = (it.tier === 'expired' || (typeof it.days_left === 'number' && it.days_left < 0));
+            const tierSubText = isAlreadyExpired ? 'EXPIRED' : ('Within ' + tierMonths + ' Months');
+            const tierSubColor = isAlreadyExpired ? '#ef4444' : (tierMonths === 3 ? '#f87171' : (tierMonths === 6 ? '#fbbf24' : '#60a5fa'));
             const tierSubLabel = isSpecialFilterActive
-              ? '<div style="font-size:10px; font-weight:700; margin-top:3px; color:' + (tierMonths === 3 ? '#f87171' : (tierMonths === 6 ? '#fbbf24' : '#60a5fa')) + ';">Within ' + tierMonths + ' Months</div>'
+              ? '<div style="font-size:10px; font-weight:700; margin-top:3px; color:' + tierSubColor + ';">' + tierSubText + '</div>'
               : '';
             const impactRisk = isImpactAfterExpiry(it.expiration_date, it.impact_date);
             const impactHtml = it.impact_date
